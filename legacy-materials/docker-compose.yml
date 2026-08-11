@@ -1,0 +1,67 @@
+services:
+  backup:
+    image: mazzolino/restic
+    container_name: restic-backup
+    hostname: restic-backup
+    env_file:
+      - .env
+    environment:
+      RUN_ON_STARTUP: "true"
+      BACKUP_CRON: "30 2 * * *" # every day at 02:30
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_REGION: ${AWS_REGION}
+      AWS_ENDPOINT_URL: ${AWS_ENDPOINT_URL}
+      AWS_S3_FORCE_PATH_STYLE: ${AWS_S3_FORCE_PATH_STYLE}
+      RESTIC_BACKUP_SOURCES: /mnt/volumes /mnt/etc
+      RESTIC_COMPRESSION: auto
+      RESTIC_BACKUP_ARGS: >-
+        --tag docker-backup
+        --verbose
+      RESTIC_FORGET_ARGS: >-
+        --keep-daily 7
+        --keep-weekly 4
+        --keep-monthly 12
+      TZ: Europe/Kyiv
+    volumes:
+      - /home/stilicho/docker:/mnt/volumes:ro
+      - /etc:/mnt/etc:ro
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  prune:
+    image: mazzolino/restic
+    container_name: restic-prune
+    hostname: restic-prune
+    environment:
+      RUN_ON_STARTUP: "true"
+      PRUNE_CRON: "0 3 * * 0" # weekly on Sunday at 03:00
+      RESTIC_REPOSITORY: /restic
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD}
+      TZ: Europe/Kyiv
+    volumes:
+      - /mnt/restic:/restic
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  check:
+    image: mazzolino/restic
+    container_name: restic-check
+    hostname: restic-check
+    environment:
+      RUN_ON_STARTUP: "false"
+      CHECK_CRON: "0 4 1 * *" # monthly check on day 1 at 04:00
+      RESTIC_CHECK_ARGS: >-
+        --read-data-subset=10%
+      RESTIC_REPOSITORY: /restic
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD}
+      TZ: Europe/Kyiv
+    volumes:
+      - /mnt/restic:/restic
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

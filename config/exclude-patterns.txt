@@ -1,0 +1,5 @@
+.git
+.env
+tmp/repo
+tmp/restore
+*.tmp

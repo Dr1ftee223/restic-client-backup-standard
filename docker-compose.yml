@@ -1,0 +1,9 @@
+services:
+  restic:
+    image: restic/restic:latest
+    working_dir: /workspace
+    env_file:
+      - .env
+    volumes:
+      - .:/workspace
+    entrypoint: ["/bin/sh"]
