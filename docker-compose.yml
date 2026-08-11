@@ -1,4 +1,6 @@
-services:
+---
+
+ervices:
   restic:
     image: restic/restic:latest
     working_dir: /workspace
